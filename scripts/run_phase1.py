@@ -181,7 +181,7 @@ def write_markdown(report: dict, path: Path):
         f" eclipse draw is {a['science_battery_coupling']['eclipse_need_no_science_Wh']:.1f} Wh (science off)"
         f" to {a['science_battery_coupling']['eclipse_need_full_science_Wh']:.1f} Wh (science on)",
         "",
-        "| capacity | DoD floor | usable [Wh] | margin w/ full eclipse science [Wh] | verdict |",
+        "| capacity | max DoD | usable [Wh] | margin w/ full eclipse science [Wh] | verdict |",
         "|---|---|---|---|---|",
     ]
     for g in sq["battery_grid"]:
@@ -194,7 +194,7 @@ def write_markdown(report: dict, path: Path):
     s1 = sq["S1_proposal"]
     lines += [
         "",
-        f"- E_min binds only for DoD floors in [{b_bol[0]:.3f}, {b_bol[1]:.3f}] at BOL"
+        f"- E_min binds only for max DoD in [{b_bol[0]:.3f}, {b_bol[1]:.3f}] at BOL"
         f" and [{b_eol[0]:.3f}, {b_eol[1]:.3f}] at EOL; below those -> infeasible.",
         f"- Proposed S1 (EOL {s1['capacity_Wh']:.1f} Wh, floor {s1['dod_floor']:.2f}):"
         f" eclipse science budget {s1['eclipse_science_energy_budget_Wh']:.1f} Wh ->"

@@ -24,8 +24,11 @@ from matrix_ocp.baseline import simulate_baseline
 from matrix_ocp.direct import solve_ocp
 from matrix_ocp.orbit import OrbitTimeline
 from matrix_ocp.params import Params
-from matrix_ocp.plotting import (plot_costate_jumps, plot_s1_solution_paper,
-                                 plot_sensitivity)
+from matrix_ocp.plotting import (plot_costate_jumps, plot_dod_sweep_paper,
+                                 plot_s1_solution_paper, plot_sensitivity,
+                                 plot_sensitivity_paper, plot_switching_paper,
+                                 plot_timeline_paper)
+from matrix_ocp.pmp import switching_functions
 
 REPO = Path(__file__).resolve().parents[1]
 N_SWEEP = 720
@@ -66,7 +69,7 @@ def run_sensitivity() -> dict:
         return np.where(cap_h < 0.0, np.nan,
                         base.r_s * np.clip(cap_h, 0.0, roi))
 
-    # (a) battery capacity at the EOL-representative DoD floor 0.36.
+    # (a) battery capacity at the EOL-representative max DoD 0.36.
     xs = list(np.round(np.arange(650.0, 900.1, 12.5), 2))
     rows = {"xs": xs, "status": [], "sci": []}
     for cap in xs:
@@ -77,7 +80,7 @@ def run_sensitivity() -> dict:
         rows["sci"].append(v)
     xf = np.linspace(xs[0], xs[-1], 400)
     sweeps.append({**rows, "param": "capacity_Wh",
-                   "title": "battery capacity (DoD floor 0.36)",
+                   "title": "battery capacity (max DoD 0.36)",
                    "label": "capacity [Wh]",
                    "x_fine": list(xf),
                    "pred": list(sci_battery(xf, 0.36,
@@ -85,7 +88,7 @@ def run_sensitivity() -> dict:
                    "marks": [{"x": 734.4, "label": "EOL"},
                              {"x": 829.44, "label": "BOL"}]})
 
-    # (b) eclipse duration at EOL capacity and DoD floor 0.36.
+    # (b) eclipse duration at EOL capacity and max DoD 0.36.
     xs = list(np.round(np.arange(2.0, 5.01, 0.2), 2))
     rows = {"xs": xs, "status": [], "sci": []}
     for T_ecl in xs:
@@ -161,16 +164,14 @@ def _plot_sensitivity(data):
 # ---------------------------------------------------------------------------
 
 def build_paper_set():
+    """Render every paper figure at final print size (no in-figure titles;
+    the captions in paper/paper.tex carry them)."""
     paper = REPO / "results" / "paper"
     paper.mkdir(parents=True, exist_ok=True)
 
-    def copy(src_stem: str, dst_stem: str):
-        for ext in ("pdf", "png"):
-            shutil.copy2(REPO / "results" / f"{src_stem}.{ext}",
-                         paper / f"{dst_stem}.{ext}")
-
-    # 1. Orbit timeline (as generated in Phase 1).
-    copy("nominal/fig1_orbit_timeline", "fig1_timeline")
+    # 1. Orbit timeline.
+    p_nom = Params.from_yaml(REPO / "configs" / "nominal.yaml")
+    plot_timeline_paper(p_nom, OrbitTimeline(p_nom), paper)
 
     # 2. S1 solution, polished next to the stage-1 analytic center.
     p = Params.from_yaml(REPO / "configs" / "s1_uniform.yaml")
@@ -181,20 +182,37 @@ def build_paper_set():
     baseline = simulate_baseline(p, tl)
     plot_s1_solution_paper(p, tl, pol, sol1, baseline, paper)
 
-    # 3. Switching functions (s1_apogee: zero crossings set the block).
-    copy("s1_apogee/fig4_switching_functions", "fig3_switching")
-
-    # 4. Costate jumps vs bound multipliers (s1_uniform).
+    # 3. Costate jumps vs bound multipliers (s1_uniform).
     plot_costate_jumps(p, tl, pol, sol1, paper)
 
-    # 5. DoD-floor sweep (three regimes).
-    copy("sweeps/fig5_dod_sweep", "fig5_dod_sweep")
+    # 4. Switching functions (s1_apogee: zero crossings set the block).
+    pa = Params.from_yaml(REPO / "configs" / "s1_apogee.yaml")
+    tla = OrbitTimeline(pa)
+    sola = dict(np.load(REPO / "results" / "s1_apogee"
+                        / f"solution_N{N_FINEST}.npz"))
+    plot_switching_paper(pa, tla, sola, switching_functions(pa, sola), paper)
+
+    # 5. Max-DoD sweep (three regimes).
+    sweep = json.loads(
+        (REPO / "results" / "sweeps" / "dod_sweep.json").read_text())
+    plot_dod_sweep_paper(sweep, paper)
 
     # 6. Combined sensitivity figure.
-    copy("sweeps/fig7_sensitivity", "fig6_sensitivity")
+    data = json.loads(
+        (REPO / "results" / "sweeps" / "sensitivity.json").read_text())
+    for s in data["sweeps"]:
+        s["pred"] = [np.nan if v is None else v for v in s["pred"]]
+    plot_sensitivity_paper(data, paper)
 
-    # Candidate: snapped vs midpoint mesh error.
-    copy("sweeps/fig6_mesh_error", "candidate_mesh_error")
+    # Candidate: snapped vs midpoint mesh error (not in the paper).
+    for ext in ("pdf", "png"):
+        shutil.copy2(REPO / "results" / f"sweeps/fig6_mesh_error.{ext}",
+                     paper / f"candidate_mesh_error.{ext}")
+
+    # Drop stale files from the earlier naming.
+    for stem in ("fig4_costate_jumps", "fig3_switching"):
+        for ext in ("pdf", "png"):
+            (paper / f"{stem}.{ext}").unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +253,7 @@ def write_summary():
     ]
     binding = {
         "nominal": "E_max only (dump)",
-        "s1_uniform": "E_min (DoD 0.36, EOL)",
+        "s1_uniform": "E_min (max DoD 0.36, EOL)",
         "s1_apogee": "E_min (apogee-weighted w)",
         "s2_uniform": "downlink (0.5 h contact)",
         "s2_apogee": "downlink (apogee-weighted w)",
@@ -254,10 +272,12 @@ def write_summary():
         "",
         "## Battery (S1) framing",
         "",
-        "- DoD-floor regimes (results/sweeps/fig5_dod_sweep): infeasible"
+        "- DoD here is the maximum allowed depth of discharge, so"
+        " E_min = (1 - DoD) * capacity.",
+        "- Max-DoD regimes (results/sweeps/fig5_dod_sweep): infeasible"
         " below 0.310 (BOL) / 0.350 (EOL); E_min binds on [0.310, 0.329]"
         " (BOL) / [0.350, 0.372] (EOL); slack above.",
-        "- S1 representative point: EOL capacity 734.4 Wh, floor 0.36,"
+        "- S1 representative point: EOL capacity 734.4 Wh, max DoD 0.36,"
         " eclipse ration 1.995 h of 4.356 h (energy budget, exact).",
         "",
         "## PMP verification highlights",
@@ -288,16 +308,20 @@ def write_summary():
         "",
         "## Paper figure set (results/paper/)",
         "",
+        "All paper figures are rendered at final print size with no",
+        "in-figure titles (the captions in paper/paper.tex carry them).",
+        "",
         "| figure | file | source |",
         "|---|---|---|",
-        "| 1 orbit timeline | fig1_timeline | Phase 1 |",
+        "| 1 orbit timeline | fig1_timeline | Phase 4 render |",
         "| 2 S1 solution, polished vs analytic center | fig2_s1_solution |"
         " Phase 4 render |",
-        "| 3 switching functions (s1_apogee) | fig3_switching | Phase 3 |",
-        "| 4 costate jumps vs bound multipliers | fig4_costate_jumps |"
+        "| 3 costate jumps vs bound multipliers | fig3_costate_jumps |"
         " Phase 4 render |",
-        "| 5 DoD-floor sweep | fig5_dod_sweep | Phase 2 |",
-        "| 6 combined sensitivity | fig6_sensitivity | Phase 4 |",
+        "| 4 switching functions (s1_apogee) | fig4_switching |"
+        " Phase 4 render |",
+        "| 5 max-DoD sweep | fig5_dod_sweep | Phase 4 render |",
+        "| 6 combined sensitivity | fig6_sensitivity | Phase 4 render |",
         "| candidate: mesh error | candidate_mesh_error | Phase 2 |",
         "",
         "## Reproduce",

@@ -88,11 +88,13 @@ DECISION: capacity = 829.44 Wh (nameplate of the flown configuration),
 EOL variant = 734.4 Wh (Table 90 EOL, about 11.5% fade). Both appear in
 configs; the audit sweeps them.
 
-DoD floor: the report lists two values: 60% DoD in Table 14 and Section
-10.7.4.2 (E_min = 0.4 cap) and 30% in Table 13 (E_min = 0.7 cap).
+Max depth of discharge (DoD): the config parameter dod_floor is the
+maximum allowed DoD, so E_min = (1 - DoD) * capacity. The report lists
+two values: 60% DoD in Table 14 and Section 10.7.4.2 (E_min = 0.4 cap)
+and 30% in Table 13 (E_min = 0.7 cap).
 DECISION: 60% nominal (it is the design basis used to size the battery),
 30% kept as a stress variant. Audit observation: with the worst-case
-4.356 h eclipse, the 30% floor and the eclipse load cannot both be
+4.356 h eclipse, a 30% max DoD and the eclipse load cannot both be
 satisfied, even with the payload off (257 Wh needed vs 248.8 / 220.3 Wh
 usable at BOL / EOL).
 

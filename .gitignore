@@ -12,5 +12,11 @@ results/
 # Course material and the team design report (not redistributable)
 references/
 
+# Paper build artifacts (the source and figure PDFs are tracked)
+paper/paper.pdf
+paper/*.aux
+paper/*.log
+paper/*.out
+
 # OS
 .DS_Store

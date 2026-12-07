@@ -363,8 +363,9 @@ def plot_timeline_paper(p: Params, tl: OrbitTimeline, outdir: Path,
         ax2.set_ylabel("power [W]")
         ax2.set_xlabel("time since perigee [h]")
         ax2.set_xlim(0, tl.T_h)
-        ax2.legend(loc="center left")
         fig.tight_layout()
+        fig.subplots_adjust(top=0.89)
+        fig.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0))
         _save(fig, outdir, name)
 
 
@@ -396,11 +397,14 @@ def plot_s1_solution_paper(p: Params, tl: OrbitTimeline, pol: dict,
             ax_u.set_xlim(0, tl.T_h)
         axes[0, 0].set_ylabel("battery $E$ [Wh]")
         axes[1, 0].set_ylabel("controls [-]")
-        axes[0, 0].legend(loc="center left")
         axes[0, 0].text(0.3, p.E_min + 12, "$E_{min}$", fontsize=8,
                         color=C_RED)
-        axes[1, 0].legend(loc="center left")
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        h_u, l_u = axes[1, 0].get_legend_handles_labels()
         fig.tight_layout()
+        fig.subplots_adjust(top=0.91)
+        fig.legend(handles + h_u, labels + l_u, loc="upper center", ncol=4,
+                   bbox_to_anchor=(0.5, 1.0))
         _save(fig, outdir, name)
 
 
@@ -526,7 +530,8 @@ def plot_switching_paper(p: Params, tl: OrbitTimeline, sol: dict,
         ax_u.set_ylim(-0.05, 1.12)
         ax_u.set_ylabel("controls [-]")
         ax_u.set_xlabel("time since perigee [h]")
-        ax_u.legend(loc="center right")
+        fig.subplots_adjust(bottom=0.16)
+        fig.legend(loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0))
         _save(fig, outdir, name)
 
 
@@ -560,8 +565,9 @@ def plot_dod_sweep_paper(sweep: dict, outdir: Path,
         ax.set_xlabel("max depth of discharge (DoD);"
                       " $E_{min} = (1-\\mathrm{DoD})\\,E_{max}$")
         ax.set_ylabel("eclipse science [h]")
-        ax.legend(loc="center right")
         fig.tight_layout()
+        fig.subplots_adjust(top=0.87)
+        fig.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0))
         _save(fig, outdir, name)
 
 

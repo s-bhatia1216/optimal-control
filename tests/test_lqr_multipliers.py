@@ -67,6 +67,22 @@ def riccati_costate(t, x_of_t):
     return sol_P.sol(t)[0] * x_of_t, sol_P
 
 
+def multiplier_error(N: int) -> float:
+    """Max relative error between the defect duals and the Riccati costate
+    in the documented convention (lambda_k = -p_classic at the midpoint).
+    Also used by scripts/check_lqr_multipliers.py."""
+    out = solve_lqr_collocation(N)
+    x_mid = 0.5 * (out["x"][:-1] + out["x"][1:])
+    p_classic, _ = riccati_costate(out["t_mid"], x_mid)
+    return float(np.max(np.abs(out["lam_defect"] + p_classic))
+                 / np.max(np.abs(p_classic)))
+
+
+def test_multiplier_error_at_documented_mesh():
+    """docs/direct_method.md quotes about 1e-5 at N = 400."""
+    assert multiplier_error(400) < 2e-5
+
+
 @pytest.mark.parametrize("N", [200, 400])
 def test_defect_duals_match_riccati_costate(N):
     out = solve_lqr_collocation(N)

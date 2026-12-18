@@ -20,13 +20,17 @@ solver selection on degenerate directions.
   exact integral of the continuous dynamics over the interval. There is no
   integration error at all; the ONLY restriction the mesh imposes is that
   controls cannot switch inside an interval.
-- Consequence seen in the refinement study (results/*/refinement.md): the
-  objective is constant in N to seven digits for every case. Cases whose
-  optimal switches sit at window edges (all uniform-w cases) are exact at any
-  N; the apogee-weighted cases have interior switch times (the eclipse
-  science window in S1, the ROI-edge drop in S2) that move by O(h) across
-  meshes while the objective moves only in its fifth significant digit,
-  consistent with an O(h^2) value penalty for an O(h) switch-time error.
+- Consequence seen in the refinement study (results/*/refinement.md,
+  collected in results/mesh_convergence.json by scripts/mesh_convergence.py):
+  with w = 1 the objective is constant in N to 9 significant digits between
+  N = 360 and N = 2880 (nominal, S1, S2), because every optimal switch sits
+  at a window edge and those cases are exact at any N. With the apogee weight
+  it agrees to 7 digits (S1) and 5 digits (S2). There w varies in time, so
+  the optimal switch times are interior (the eclipse science window in S1,
+  the ROI-edge drop in S2) and can only be placed on a mesh node; they move
+  by O(h) across meshes, which costs O(h^2) in the objective. The per-interval
+  average of w is computed by fine subsampling, so quadrature of w is not
+  what limits the agreement. The defect constraints are exact in every case.
 - Controls: u_c is capped by the contact indicator and u_s by the ROI
   indicator (ESA/EPD run only in the magnetotail, FDR Tables 13/14). The
   u_s cap does not change the optimal value in any case (off-ROI science
@@ -40,7 +44,10 @@ solver selection on degenerate directions.
   while the snapped mesh is flat at IPOPT tolerance (about 1e-5 h) for
   every N.
 - Scaling: hours / Wh / Mbit keep all quantities within about three orders
-  of magnitude of one; IPOPT converges in 20-60 iterations on every case.
+  of magnitude of one. At N = 2880 the first solve takes 102 to 162 IPOPT
+  iterations depending on the case (72 to 240 over all four mesh sizes);
+  results/iterations.json, written by scripts/count_iterations.py, has the
+  count for every case and mesh, and for the second solve.
 
 The transcribed problem is a LINEAR program (linear dynamics, bounds, and
 objective). We still solve it with IPOPT via CasADi Opti because we want the
@@ -51,7 +58,8 @@ linear, but the LP structure explains the solution behavior in Section 3.
 
 Validated in tests/test_lqr_multipliers.py on a scalar finite-horizon LQR
 against the Riccati costate p_classic(t) = P(t) x(t); max relative error
-about 1e-5 at N = 400.
+about 1e-5 at N = 400 (9.4e-6; results/lqr_multiplier_check.json, written by
+scripts/check_lqr_multipliers.py, has N = 200 to 1600).
 
 With defects written as above and the cost MINIMIZED, the CasADi/IPOPT dual
 of defect k satisfies

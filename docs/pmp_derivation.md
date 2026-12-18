@@ -106,7 +106,7 @@ Case structure implied by the signs:
 
 On a sunlit arc with E = E_max, staying on the boundary forces E_dot = 0:
 
-    u_h = (P_0 + P_s u_s + P_c u_c) / P_in   (strictly interior: ~0.1-0.5).
+    u_h = (P_0 + P_s u_s + P_c u_c) / P_in   (strictly interior: 0.10 to 0.57).
 
 This is the guaranteed non-bang-bang arc of the problem. It is consistent
 with the maximum principle because theta_h vanishes there: on the boundary
@@ -185,10 +185,10 @@ threshold, i.e. at isolated times, so the singular arc collapses to a
 bang-bang block with a marginal-value switching condition:
 
 - S1 apogee: science on where w(t) > P_s p_E / r_s = 0.99538; the solved
-  switches at 11.006 and 13.003 h have w = 0.99536 (match to 2e-5). The
+  switches at 11.006 and 13.002 h have w = 0.99536 (match to 2e-5). The
   block is centered on apogee.
 - S2 apogee: science on where w(t) > -p_D = 0.68325; the solved switches at
-  4.154 and 19.855 h have w = 0.6831 (match to 2e-4), radius 8.26 R_E. The
+  4.154 and 19.855 h have w = 0.68305 (match to 3e-4), radius 8.26 R_E. The
   stored-data shadow price equals the science value at the marginal dropped
   time.
 

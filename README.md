@@ -27,7 +27,7 @@ python3.11 -m venv .venv
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest      # 24 checks: orbit geometry, FDR cross-checks,
+.venv/bin/python -m pytest      # 25 checks: orbit geometry, FDR cross-checks,
                                 # balances, LQR multiplier convention, PMP spot checks
 ```
 
@@ -49,6 +49,12 @@ numbers to `results/` (gitignored; everything below is regenerable).
 
 # Phase 4: sensitivity sweeps, paper figure set, summary
 .venv/bin/python scripts/run_phase4.py            # --skip-sweeps to reuse saved sweeps
+
+# Supporting records: IPOPT iteration counts, LQR multiplier check,
+# mesh-convergence summary (run after Phase 2)
+.venv/bin/python scripts/count_iterations.py      # results/iterations.json
+.venv/bin/python scripts/check_lqr_multipliers.py # results/lqr_multiplier_check.json
+.venv/bin/python scripts/mesh_convergence.py      # results/mesh_convergence.json
 ```
 
 Outputs per case: `fig1_orbit_timeline`, `fig2_baseline_policy`,
